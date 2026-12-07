@@ -1,6 +1,6 @@
 # BTCSleuth: AI/ML Based Bitcoin Anomaly Detection System
 
-A user-friendly web app to detect unusual (anomalous) Bitcoin transactions using advanced machine learning. Analyze your own data, monitor live Binance trades, or run test simulations—all with a secure login and clear reports.
+A user-friendly web app to detect unusual (anomalous) Bitcoin transactions using advanced machine learning. Analyze your own data, monitor live Binance trades, or run test simulations, all with a secure login and clear reports.
 
 ---
 
@@ -44,8 +44,8 @@ BTCSleuth is a Flask web app that helps you find suspicious Bitcoin transactions
 ## Quick Start
 1. **Clone the repo:**
    ```bash
-   git clone https://github.com/abdullah-talib/Btcsleuth-AI-ML-based-Bitcoin-Anomaly-Detection-
-   cd BTCsleuth
+   git clone https://github.com/abdullah-talib/BTCSleuth
+   cd BTCSleuth
    ```
 2. **Install dependencies:**
    ```bash
@@ -54,7 +54,7 @@ BTCSleuth is a Flask web app that helps you find suspicious Bitcoin transactions
 3. **Set up environment variables:**
    - Copy `.env.example` to `.env` (create one if missing)
    - Set:
-     - `SECRET_KEY` (any random string)
+     - `SECRET_KEY` (required; generate with `python -c "import secrets; print(secrets.token_hex(32))"`)
      - `MAIL_USERNAME` and `MAIL_PASSWORD` (Gmail for email verification)
      - `BINANCE_API_KEY` and `BINANCE_API_SECRET` (optional, for live data)
 4. **(Optional) Place model files:**
@@ -205,6 +205,8 @@ This structure follows Flask best practices for scalability and maintainability.
 - File uploads are validated (type, size)
 - User activity and IP addresses are logged
 - Email verification for new accounts
+- Debug mode disabled by default; the server binds to localhost unless HOST is set
+- No hardcoded fallback secrets: the app refuses to start without SECRET_KEY
 
 ## Troubleshooting
 - **Email not sending?**
@@ -222,13 +224,13 @@ This structure follows Flask best practices for scalability and maintainability.
 
 ## Changelog
 - July 03, 2025: Initial setup
-- [Add your own changes here]
+- December 2026: Security hardening. Flask debug mode is off by default, the app binds to 127.0.0.1, SECRET_KEY is required, and generated reports and uploads are no longer stored in the repository.
 
 ## Credits
-- Developed by [Abdullah Bin Talib]
+- Developed by Abdullah Bin Talib
 - Contact: abdullah.talib296@gmail.com
-- Degree Bacheolers in Digital Foresics and Cyber Security
-- Student at Lahore Garrison Univerity Fa-2021 Batch 
+- Final year project, BS Digital Forensics and Cyber Security
+- Lahore Garrison University
 - Uses open-source libraries: Flask, scikit-learn, XGBoost, python-binance, Bootstrap, Chart.js, and more
 
 ---
