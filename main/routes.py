@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, send_file, current_app
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
+import uuid
 from models import Analysis, ActivityLog, Alert, User
 from app import db
 from utils.helpers import allowed_file, log_activity, create_alert, send_email
@@ -89,7 +90,7 @@ def upload():
         if file and allowed_file(file.filename):
             filename = secure_filename(file.filename)
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_')
-            filename = timestamp + filename
+            filename = f"{timestamp}u{current_user.id}_{uuid.uuid4().hex[:8]}_{filename}"
             
             filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
             file.save(filepath)
@@ -350,13 +351,3 @@ def send_anomaly_email():
     send_email(current_user.email, subject, body)
     return {'success': True}
 
-@main_bp.route('/test-pdf')
-@login_required
-def test_pdf():
-    """Test PDF generation"""
-    from utils.helpers import test_pdf_generation
-    result = test_pdf_generation()
-    if result:
-        return jsonify({'success': True, 'file': result})
-    else:
-        return jsonify({'success': False, 'error': 'PDF generation failed'})
