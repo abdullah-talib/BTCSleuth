@@ -205,3 +205,11 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# BTCSleuth runtime data: never commit (contains user emails and uploaded files)
+reports/*
+!reports/.gitkeep
+uploads/*
+!uploads/.gitkeep
+database/
+*.db
