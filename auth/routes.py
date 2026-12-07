@@ -5,8 +5,45 @@ from models import User, ActivityLog
 from app import db
 from utils.helpers import log_activity, send_email
 from auth.forms import LoginForm, RegisterForm, VerificationForm
-import random
+import secrets
+from urllib.parse import urlparse
 from datetime import datetime, timedelta
+
+MAX_CODE_ATTEMPTS = 5
+_failed_code_attempts = {}  # user_id -> wrong guesses for the current code
+
+
+def _new_code():
+    """6-digit code from a cryptographically secure generator."""
+    return f"{secrets.randbelow(900000) + 100000}"
+
+
+def _check_code(user, submitted):
+    """Compare in constant time and burn the code after too many wrong guesses."""
+    ok = bool(user.verification_code) and user.verification_expiry is not None \
+        and user.verification_expiry > datetime.utcnow() \
+        and secrets.compare_digest(user.verification_code, (submitted or '').strip())
+    if ok:
+        _failed_code_attempts.pop(user.id, None)
+        return True
+    count = _failed_code_attempts.get(user.id, 0) + 1
+    _failed_code_attempts[user.id] = count
+    if count >= MAX_CODE_ATTEMPTS:
+        user.verification_code = None
+        user.verification_expiry = None
+        db.session.commit()
+        _failed_code_attempts.pop(user.id, None)
+    return False
+
+
+def _safe_next(target):
+    """Only allow redirects to relative paths on this site (blocks open redirects)."""
+    if not target:
+        return None
+    parts = urlparse(target)
+    if parts.scheme or parts.netloc or not target.startswith('/') or target.startswith('//') or '\\' in target:
+        return None
+    return target
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -20,9 +57,10 @@ def login():
         if user and user.check_password(form.password.data):
             if not user.is_verified:
                 # Generate and send verification code
-                code = str(random.randint(100000, 999999))
+                code = _new_code()
                 user.verification_code = code
                 user.verification_expiry = datetime.utcnow() + timedelta(minutes=10)
+                _failed_code_attempts.pop(user.id, None)
                 db.session.commit()
                 send_email(user.email, 'Your Login Verification Code', f'Your verification code is: {code}')
                 session['pending_user_id'] = user.id
@@ -32,7 +70,7 @@ def login():
             login_user(user, remember=form.remember_me.data)
             log_activity(user.id, 'User Login', f'User {user.username} logged in successfully')
             flash('Login successful!', 'success')
-            next_page = request.args.get('next')
+            next_page = _safe_next(request.args.get('next'))
             return redirect(next_page) if next_page else redirect(url_for('main.dashboard'))
         else:
             if user:
@@ -57,7 +95,7 @@ def register():
             )
             user.set_password(form.password.data)
             # Generate verification code
-            code = str(random.randint(100000, 999999))
+            code = _new_code()
             user.verification_code = code
             user.verification_expiry = datetime.utcnow() + timedelta(minutes=10)
             user.is_verified = False
@@ -83,7 +121,7 @@ def verify():
         return redirect(url_for('auth.login'))
     form = VerificationForm()
     if form.validate_on_submit():
-        if user.verification_code == form.code.data and user.verification_expiry > datetime.utcnow():
+        if _check_code(user, form.code.data):
             user.is_verified = True
             user.verification_code = None
             user.verification_expiry = None
@@ -93,7 +131,7 @@ def verify():
             session.pop('pending_user_id', None)
             return redirect(url_for('auth.login'))
         else:
-            flash('Invalid or expired verification code.', 'error')
+            flash('Invalid or expired verification code. After 5 wrong attempts the code is cancelled; log in again to get a new one.', 'error')
     return render_template('auth/verify.html', form=form)
 
 @auth_bp.route('/logout')
@@ -112,11 +150,11 @@ def forgot_password():
         user = User.query.filter_by(email=form.email.data).first()
         if user:
             # Generate reset code
-            import random
-            from datetime import datetime, timedelta
-            code = str(random.randint(100000, 999999))
+            code = _new_code()
             user.verification_code = code
             user.verification_expiry = datetime.utcnow() + timedelta(minutes=10)
+            _failed_code_attempts.pop(user.id, None)
+            session.pop('reset_verified', None)
             db.session.commit()
             send_email(user.email, 'Password Reset Code', f'Your password reset code is: {code}')
             session['reset_user_id'] = user.id
@@ -140,11 +178,11 @@ def reset_password():
     code_form = VerificationForm()
     pass_form = ResetPasswordForm()
     if code_form.validate_on_submit() and 'code' in request.form:
-        if user.verification_code == code_form.code.data and user.verification_expiry > datetime.utcnow():
+        if _check_code(user, code_form.code.data):
             session['reset_verified'] = True
             flash('Code verified. Please enter your new password.', 'success')
         else:
-            flash('Invalid or expired code.', 'error')
+            flash('Invalid or expired code. After 5 wrong attempts the code is cancelled; request a new one.', 'error')
     elif pass_form.validate_on_submit() and session.get('reset_verified'):
         user.set_password(pass_form.password.data)
         user.verification_code = None
