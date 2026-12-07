@@ -754,8 +754,12 @@ def get_severity_color(severity):
 def send_email(to_email, subject, body):
     """Send an email using Gmail SMTP"""
     try:
-        gmail_user = os.environ.get('GMAIL_USER') or 'no.reply.btcsleuth@gmail.com'
-        gmail_password = os.environ.get('GMAIL_PASSWORD') or 'REMOVED-REVOKED-CREDENTIAL'
+        # Credentials come only from the environment, never from source code
+        gmail_user = os.environ.get('GMAIL_USER') or os.environ.get('MAIL_USERNAME')
+        gmail_password = os.environ.get('GMAIL_PASSWORD') or os.environ.get('MAIL_PASSWORD')
+        if not gmail_user or not gmail_password:
+            print("Email not sent: set GMAIL_USER and GMAIL_PASSWORD (Gmail app password)")
+            return False
         
         msg = MIMEMultipart()
         msg['From'] = gmail_user
