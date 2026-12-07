@@ -11,6 +11,15 @@ SQLALCHEMY_ENGINE_OPTIONS = {
     "pool_pre_ping": True,
 }
 UPLOAD_FOLDER = 'uploads'
+MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10 MB upload limit
+
+# Session cookie hardening (set SESSION_COOKIE_SECURE=1 when served over HTTPS)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE') == '1'
+REMEMBER_COOKIE_HTTPONLY = True
+REMEMBER_COOKIE_SAMESITE = 'Lax'
+REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
 ALLOWED_EXTENSIONS = {'csv'}
 
 # Email settings for verification
