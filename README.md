@@ -194,6 +194,12 @@ This structure follows Flask best practices for scalability and maintainability.
   - `MAIL_USERNAME`, `MAIL_PASSWORD`: Gmail for email verification
   - `BINANCE_API_KEY`, `BINANCE_API_SECRET`: Binance API (for live data)
   - `DATABASE_URL`: (optional) PostgreSQL URI, else uses SQLite
+- **Optional hardening variables:**
+  - `SESSION_COOKIE_SECURE=1`: send session cookies over HTTPS only (set this in production)
+  - `TRUST_PROXY=1`: trust X-Forwarded-* headers, only when running behind a reverse proxy
+  - `HOST`, `PORT`: bind address and port (default 127.0.0.1:5000)
+  - `FLASK_DEBUG=1`: local development only, never in production
+- **Never commit `.env`.** Credentials are read only from the environment; the app has no built-in fallback passwords.
 - **How to set:**
   - Use a `.env` file or set in your shell before running
 - **Email setup:**
